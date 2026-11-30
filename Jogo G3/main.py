@@ -345,6 +345,12 @@ while True:
             vilao_frame = 0
         vilao_anim_time = 0
 
+    if game_over or game_won:
+        vilao_andando=False
+        advertencias=advertencias
+        if game_won:
+            game_over=False
+            aviso_tempo=0
     screen.fill((255, 255, 255))
     # Medidor de beijos
     for i in range(meta_beijos):
@@ -378,9 +384,6 @@ while True:
     else:
         screen.blit(idle_spritesheet, (hero_x, hero_y),
                     (W * frame_col, 0, W, H))
-
-    texto_adv = fonte.render(f"Advertências: {advertencias}", True, (0, 0, 0))
-    screen.blit(texto_adv, (10, 10))
 
     if aviso_tempo > 0:
         exclamacao = fonte_grande.render("!", True, (220, 0, 0))
