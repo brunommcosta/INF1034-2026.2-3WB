@@ -1,4 +1,6 @@
 import pygame, sys
+import math
+import random
 from pygame.locals import QUIT
 
 def desenhar_coracao(surface, x, y, tamanho, preenchido):
@@ -18,6 +20,57 @@ def desenhar_coracao(surface, x, y, tamanho, preenchido):
     ]
 
     pygame.draw.polygon(surface, cor, pontos_coracao)
+
+def reiniciar_jogo():
+    global hero_x, hero_y, direction
+    global beijos, advertencias, aviso_tempo
+    global game_over, game_won
+    global vilao_x, vilao_y, vilao_direction
+    global vilao_speed, vilao_andando, vilao_was_andando
+    global ponto_alvo, vilao_tempo_parado, vilao_ja_viu
+    global curr_frame, anim_time, running, was_running
+    global npc_frame, npc_anim_time
+    global vilao_frame, vilao_anim_time
+    global beijar_pressionado
+
+    # Jogador
+    hero_x = lugar_x
+    hero_y = lugar_y
+    direction = Baixo
+
+    # Beijos e advertências
+    beijos = 0
+    advertencias = 0
+    aviso_tempo = 0
+
+    # Estado do jogo
+    game_over = False
+    game_won = False
+    beijar_pressionado = False
+
+    # Vilão
+    vilao_x = pontos[0][0]
+    vilao_y = pontos[0][1]
+    vilao_direction = pontos[0][2]
+    vilao_speed = 1.5
+    vilao_andando = True
+    vilao_was_andando = True
+    ponto_alvo = 1
+    vilao_tempo_parado = 0
+    vilao_ja_viu = False
+
+    # Animações
+    curr_frame = 0
+    anim_time = 0
+    running = False
+    was_running = False
+
+    npc_frame = 0
+    npc_anim_time = 0
+
+    vilao_frame = 0
+    vilao_anim_time = 0
+
 
 clock = pygame.time.Clock()
 
@@ -82,7 +135,7 @@ npc_rects = []
 for i in range(len(npcs)):
     npc_x, npc_y = npcs[i]
     npc_rects.append(pygame.Rect(npc_x + hit_off_x, npc_y + hit_off_y, hit_w, hit_h))
-npc_objetivo = 2
+npc_objetivo = random.randint(0,5)
 
 npc_rects_obstaculos = npc_rects.copy()
 
@@ -161,6 +214,9 @@ while True:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_e:
                 beijar_pressionado = True
+        
+            if event.key==pygame.K_r:
+                reiniciar_jogo()
 
     clock.tick(60)
     dt = clock.get_time()
@@ -200,33 +256,52 @@ while True:
         hero_y -= dy
 
     if not game_over and not game_won and beijar_pressionado:
-        if hero_rect.colliderect(npc_rects[npc_objetivo]):
-            if beijos < meta_beijos:
-                beijos += 1
+        for i in range(len(npcs)):
 
-                if beijos >= meta_beijos:
-                    game_won = True
+            npc_x, npc_y = npcs[i]
 
-        if encostando_objetivo and beijos < meta_beijos and not game_over:
-         texto_interacao = fonte.render(
-            "Aperte E para beijar!",
-            True,
-            (220, 50, 100)
-        )
+            # Centro do jogador e do NPC
+            hero_centro_x = hero_x + W // 2
+            hero_centro_y = hero_y + H // 2
+
+            npc_centro_x = npc_x + W // 2
+            npc_centro_y = npc_y + H // 2
+
+            # Calcula a distância entre eles
+            dx = hero_centro_x - npc_centro_x
+            dy = hero_centro_y - npc_centro_y
+
+            distancia = math.hypot(dx, dy)
+
+            if distancia < distancia_beijo:
+
+                if i == npc_objetivo:
+                    # NPC correto: ganha um beijo
+                    if beijos < meta_beijos:
+                        beijos += 1
+
+                        if beijos >= meta_beijos:
+                            game_won = True
+
+                else:
+                    # NPC errado: empurra o jogador
+                    if distancia != 0:
+                        hero_x += (dx / distancia) * 40
+                        hero_y += (dy / distancia) * 40
+                    else:
+                        hero_y += 25
+
+                    # Atualiza a hitbox do jogador
+                    hero_rect = pygame.Rect(
+                        hero_x + hit_off_x,
+                        hero_y + hit_off_y,
+                        hit_w,
+                        hit_h
+                    )
+
+                break
 
         npc_x, npc_y = npcs[npc_objetivo]
-
-        screen.blit(
-            texto_interacao,
-            (npc_x - 30, npc_y - 30)
-        )
-
-        npc_x, npc_y = npcs[npc_objetivo]
-
-        screen.blit(
-            texto_interacao,
-            (npc_x - 30, npc_y - 30)
-        )
     npc_x, npc_y = npcs[npc_objetivo]
         # Área de interação ao redor do NPC objetivo
     area_interacao = npc_rects[npc_objetivo].inflate(12, 12)
@@ -236,15 +311,6 @@ while True:
     area_interacao = npc_rects[npc_objetivo].inflate(12, 12)
 
     encostando_objetivo = hero_rect.colliderect(area_interacao)
-
-    # Interação com a tecla E
-    if not game_over and not game_won:
-        if encostando_objetivo and beijar_pressionado:
-            if beijos < meta_beijos:
-                beijos += 1
-
-                if beijos >= meta_beijos:
-                    game_won = True
     hero_centro_x = hero_x + W//2
     hero_centro_y = hero_y + H//2
 
@@ -367,8 +433,6 @@ while True:
 
     npc_x, npc_y = npcs[npc_objetivo]
 
-    desenhar_coracao(screen,npc_x + W//2 - 8,npc_y - 18,16,(255, 50, 120))
-
     vilao_col = vilao_direction * frames + vilao_frame
     if vilao_andando:
         screen.blit(vilao_run_spritesheet, (vilao_x, vilao_y),
@@ -404,9 +468,19 @@ while True:
             True,
             (220, 50, 100)
         )
-
         screen.blit(
             texto_vitoria,
             (400 - texto_vitoria.get_width()//2, 250)
-    )
+        )
+    if game_over or game_won:
+        texto_reiniciar = fonte.render(
+            "Aperte R para jogar novamente",
+            True,
+            (0, 0, 0)
+        )
+
+        screen.blit(
+            texto_reiniciar,
+            (400 - texto_reiniciar.get_width()//2, 370)
+        )
     pygame.display.update()
