@@ -32,6 +32,7 @@ def reiniciar_jogo():
     global npc_frame, npc_anim_time
     global vilao_frame, vilao_anim_time
     global beijar_pressionado
+    global npc_objetivo
 
     # Jogador
     hero_x = lugar_x
@@ -70,6 +71,8 @@ def reiniciar_jogo():
 
     vilao_frame = 0
     vilao_anim_time = 0
+
+    npc_objetivo = random.randint(0,5)
 
 
 clock = pygame.time.Clock()
@@ -212,9 +215,9 @@ while True:
             sys.exit()
 
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_e:
+            if event.key == pygame.K_e and not game_over and not game_won:
                 beijar_pressionado = True
-        
+        if game_over or game_won:
             if event.key==pygame.K_r:
                 reiniciar_jogo()
 
@@ -286,8 +289,8 @@ while True:
                 else:
                     # NPC errado: empurra o jogador
                     if distancia != 0:
-                        hero_x += (dx / distancia) * 40
-                        hero_y += (dy / distancia) * 40
+                        hero_x += (dx / distancia) * 100
+                        hero_y += (dy / distancia) * 100
                     else:
                         hero_y += 25
 
