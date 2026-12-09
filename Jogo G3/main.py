@@ -72,7 +72,25 @@ def reiniciar_jogo():
     vilao_frame = 0
     vilao_anim_time = 0
 
-    npc_objetivo = random.randint(0,5)
+    npc_objetivo = random.randint(0, len(npcs) - 1)
+
+def carregar_mapa():
+    mapa = []
+
+    with open("mapa.txt", "r") as arquivo:
+        for linha in arquivo:
+            linha = linha.strip()
+
+            if linha:
+                numeros = linha.split()
+                linha_mapa = []
+
+                for numero in numeros:
+                    linha_mapa.append(int(numero))
+
+                mapa.append(linha_mapa)
+
+    return mapa
 
 
 clock = pygame.time.Clock()
@@ -81,7 +99,8 @@ pygame.init()
 screen = pygame.display.set_mode((800, 600))
 
 escala = 2
-
+som_beijo = pygame.mixer.Sound("beijo.wav")
+som_empurrao = pygame.mixer.Sound("empurrao.wav")
 idle_spritesheet = pygame.image.load("Bob_idle_anim_16x16.png")
 run_spritesheet = pygame.image.load("Bob_run_16x16.png")
 npc_spritesheet = pygame.image.load("Alex_idle_anim_16x16.png")
@@ -114,20 +133,34 @@ bloco_esq_x = 400 - corredor//2 - largura_bloco
 bloco_dir_x = 400 + corredor//2
 inicio_y = (600 - altura_bloco)//2
 
-lugares = []
-for bloco_x in (bloco_esq_x, bloco_dir_x):
-    for fileira in range(fileiras):
-        for coluna in range(colunas_por_bloco):
-            x = bloco_x + coluna * (W + espaco_x)
-            y = inicio_y + fileira * (H + espaco_y)
-            lugares.append((x, y))
+mapa = carregar_mapa()
 
-lugar_jogador = 3
-lugar_x, lugar_y = lugares.pop(lugar_jogador)
+npcs = []
+
+for linha in range(len(mapa)):
+    for coluna in range(len(mapa[linha])):
+
+        if mapa[linha][coluna] == 0:
+            continue
+
+        if coluna < 2:
+            x = bloco_esq_x + coluna * (W + espaco_x)
+        else:
+            x = bloco_dir_x + (coluna - 3) * (W + espaco_x)
+
+        y = inicio_y + linha * (H + espaco_y)
+
+        if mapa[linha][coluna] == 2:
+            lugar_x = x
+            lugar_y = y
+
+        elif mapa[linha][coluna] == 1:
+            npcs.append((x, y))
+npc_objetivo = random.randint(0, len(npcs) - 1)
+
 hero_x = lugar_x
 hero_y = lugar_y
 direction = Baixo
-npcs = lugares
 
 hit_w = W * 3 // 4
 hit_h = H // 2
@@ -135,10 +168,18 @@ hit_off_x = (W - hit_w)//2
 hit_off_y = H - hit_h
 
 npc_rects = []
+
 for i in range(len(npcs)):
     npc_x, npc_y = npcs[i]
-    npc_rects.append(pygame.Rect(npc_x + hit_off_x, npc_y + hit_off_y, hit_w, hit_h))
-npc_objetivo = random.randint(0,5)
+
+    npc_rects.append(
+        pygame.Rect(
+            npc_x + hit_off_x,
+            npc_y + hit_off_y,
+            hit_w,
+            hit_h
+        )
+    )
 
 npc_rects_obstaculos = npc_rects.copy()
 
@@ -281,6 +322,7 @@ while True:
                 if i == npc_objetivo:
                     # NPC correto: ganha um beijo
                     if beijos < meta_beijos:
+                        som_beijo.play()
                         beijos += 1
 
                         if beijos >= meta_beijos:
@@ -288,6 +330,7 @@ while True:
 
                 else:
                     # NPC errado: empurra o jogador
+                    som_empurrao.play()
                     if distancia != 0:
                         hero_x += (dx / distancia) * 100
                         hero_y += (dy / distancia) * 100
