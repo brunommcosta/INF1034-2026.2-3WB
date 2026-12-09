@@ -439,7 +439,7 @@ while True:
         if vilao_tempo_parado >= tempo_observando:
             vilao_andando = True
             ponto_alvo = (ponto_alvo + 1) % len(pontos)
-            vilao_speed=vilao_speed+0.05
+            
 
     if vilao_andando != vilao_was_andando:
         vilao_frame = 0
